@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProposalAgent - M365 Copilot Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f3f2f1;
+            color: #323130;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 280px;
+            background: #fff;
+            border-right: 1px solid #edebe9;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-header {
+            padding: 16px;
+            border-bottom: 1px solid #edebe9;
+        }
+
+        .sidebar-header h2 {
+            font-size: 16px;
+            font-weight: 600;
+            color: #323130;
+        }
+
+        .scenario-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .scenario-item {
+            padding: 12px 16px;
+            cursor: pointer;
+            border-left: 3px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .scenario-item:hover {
+            background: #f3f2f1;
+        }
+
+        .scenario-item.active {
+            background: #edebe9;
+            border-left-color: #0078d4;
+        }
+
+        .scenario-item h3 {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .scenario-item p {
+            font-size: 12px;
+            color: #605e5c;
+        }
+
+        /* Main content */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #fff;
+        }
+
+        .header {
+            padding: 16px 24px;
+            background: #fff;
+            border-bottom: 1px solid #edebe9;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .header h1 {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 12px;
+            background: #fff4ce;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+            color: #323130;
+        }
+
+        .status-badge.complete {
+            background: #dff6dd;
+            color: #107c10;
+        }
+
+        .status-badge.waiting {
+            background: #fff4ce;
+            color: #8a8886;
+        }
+
+        /* Chat area */
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .message {
+            display: flex;
+            gap: 12px;
+            max-width: 80%;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+
+        .avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #0078d4;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .avatar.agent {
+            background: linear-gradient(135deg, #0078d4, #00bcf2);
+        }
+
+        .message-content {
+            background: #f3f2f1;
+            padding: 12px 16px;
+            border-radius: 8px;
+        }
+
+        .message.user .message-content {
+            background: #0078d4;
+            color: white;
+        }
+
+        .message-content p {
+            margin-bottom: 8px;
+            line-height: 1.5;
+        }
+
+        .message-content p:last-child {
+            margin-bottom: 0;
+        }
+
+        .message-content ul {
+            margin-left: 20px;
+            margin-top: 8px;
+        }
+
+        .message-content li {
+            margin-bottom: 4px;
+        }
+
+        .message-meta {
+            font-size: 11px;
+            color: #605e5c;
+            margin-top: 4px;
+        }
+
+        .message.user .message-meta {
+            color: rgba(255,255,255,0.8);
+        }
+
+        /* Adaptive Card */
+        .adaptive-card {
+            border: 1px solid #edebe9;
+            border-radius: 8px;
+            padding: 16px;
+            background: white;
+            margin-top: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .adaptive-card h4 {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .card-content {
+            font-size: 13px;
+            color: #605e5c;
+            margin-bottom: 12px;
+        }
+
+        .card-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: #0078d4;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #106ebe;
+        }
+
+        .btn-secondary {
+            background: transparent;
+            border: 1px solid #8a8886;
+            color: #323130;
+        }
+
+        .btn-secondary:hover {
+            background: #f3f2f1;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Document Preview */
+        .document-preview {
+            border: 1px solid #edebe9;
+            border-radius: 8px;
+            padding: 16px;
+            background: white;
+            margin-top: 8px;
+            max-width: 600px;
+        }
+
+        .doc-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #edebe9;
+        }
+
+        .doc-icon {
+            width: 24px;
+            height: 24px;
+            background: #185abd;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .doc-title {
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .doc-content {
+            font-size: 12px;
+            color: #605e5c;
+            line-height: 1.6;
+        }
+
+        .doc-content h5 {
+            font-size: 13px;
+            font-weight: 600;
+            margin: 12px 0 6px 0;
+            color: #323130;
+        }
+
+        .highlight {
+            background: #fff4ce;
+            padding: 2px 4px;
+            border-radius: 2px;
+        }
+
+        /* Input area */
+        .input-area {
+            padding: 16px 24px;
+            border-top: 1px solid #edebe9;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .input-field {
+            flex: 1;
+            padding: 10px 16px;
+            border: 1px solid #8a8886;
+            border-radius: 4px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: #0078d4;
+        }
+
+        .send-btn {
+            padding: 10px 24px;
+            background: #0078d4;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .send-btn:hover {
+            background: #106ebe;
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 12px 16px;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            background: #8a8886;
+            border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+
+        .dot:nth-child(2) { animation-delay: 0.2s; }
+        .dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-10px); }
+        }
+
+        .info-panel {
+            width: 320px;
+            background: #faf9f8;
+            border-left: 1px solid #edebe9;
+            padding: 24px;
+            overflow-y: auto;
+        }
+
+        .info-section {
+            margin-bottom: 24px;
+        }
+
+        .info-section h3 {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .info-item {
+            font-size: 12px;
+            margin-bottom: 8px;
+            padding: 8px;
+            background: white;
+            border-radius: 4px;
+        }
+
+        .info-label {
+            color: #605e5c;
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        .info-value {
+            font-weight: 500;
+            color: #323130;
+        }
+
+        .timeline {
+            position: relative;
+            padding-left: 20px;
+        }
+
+        .timeline-item {
+            position: relative;
+            padding-bottom: 16px;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -16px;
+            top: 6px;
+            width: 8px;
+            height: 8px;
+            background: #0078d4;
+            border-radius: 50%;
+        }
+
+        .timeline-item.complete::before {
+            background: #107c10;
+        }
+
+        .timeline-item.pending::before {
+            background: #8a8886;
+        }
+
+        .timeline-item::after {
+            content: '';
+            position: absolute;
+            left: -12px;
+            top: 14px;
+            width: 1px;
+            height: calc(100% - 8px);
+            background: #edebe9;
+        }
+
+        .timeline-item:last-child::after {
+            display: none;
+        }
+
+        .timeline-label {
+            font-size: 12px;
+            font-weight: 500;
+            margin-bottom: 2px;
+        }
+
+        .timeline-time {
+            font-size: 11px;
+            color: #605e5c;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h2>ProposalAgent Demo</h2>
+            </div>
+            <div class="scenario-list">
+                <div class="scenario-item active" data-scenario="1">
+                    <h3>Scenario 1</h3>
+                    <p>Inbound Lead → First Draft</p>
+                </div>
+                <div class="scenario-item" data-scenario="2">
+                    <h3>Scenario 2</h3>
+                    <p>Internal Collaboration & Approvals</p>
+                </div>
+                <div class="scenario-item" data-scenario="3">
+                    <h3>Scenario 3</h3>
+                    <p>Customer Revision Request</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="header">
+                <h1 id="scenario-title">Scenario 1: Inbound Lead to First Draft</h1>
+                <span class="status-badge" id="status-badge">In Progress</span>
+            </div>
+
+            <div class="chat-container" id="chat-container">
+                <!-- Messages will be inserted here -->
+            </div>
+
+            <div class="input-area">
+                <input type="text" class="input-field" id="message-input" placeholder="Type a message to @ProposalAgent...">
+                <button class="send-btn" id="send-btn">Send</button>
+            </div>
+        </div>
+
+        <!-- Info Panel -->
+        <div class="info-panel">
+            <div class="info-section">
+                <h3>Proposal Details</h3>
+                <div class="info-item">
+                    <span class="info-label">Customer</span>
+                    <span class="info-value" id="info-customer">—</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Deal Size</span>
+                    <span class="info-value" id="info-deal">—</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Status</span>
+                    <span class="info-value" id="info-status">—</span>
+                </div>
+            </div>
+
+            <div class="info-section">
+                <h3>Workflow Timeline</h3>
+                <div class="timeline" id="timeline">
+                    <!-- Timeline items will be inserted here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const scenarios = {
+            1: {
+                title: "Scenario 1: Inbound Lead to First Draft",
+                customer: "Acme Manufacturing",
+                deal: "$390,000 (500 seats)",
+                messages: [
+                    {
+                        type: 'user',
+                        sender: 'Sarah (AE)',
+                        text: '@ProposalAgent new proposal for Acme Manufacturing - enterprise license',
+                        delay: 0
+                    },
+                    {
+                        type: 'agent',
+                        text: `I found the Acme opportunity in Dynamics. They're interested in our Advanced tier (500 seats). I see you met with their CTO last Tuesday—pulling those notes.
+
+Based on similar wins (Beta Industries, Zenith Corp), I recommend:
+• Emphasize compliance features (they're in regulated industry)
+• Include migration support (they're switching from competitor)
+• Pricing: $85/seat (standard) or $78/seat if annual commit
+
+Should I draft the proposal in Word?`,
+                        delay: 2000
+                    },
+                    {
+                        type: 'user',
+                        sender: 'Sarah (AE)',
+                        text: 'Yes, use annual pricing. Add custom onboarding timeline.',
+                        delay: 1000
+                    },
+                    {
+                        type: 'agent',
+                        text: 'Draft created in SharePoint/Proposals/2026/Acme_Manufacturing. Opening in Word now. I\'ve flagged the technical architecture section for SE review—assigning to Marcus (he covered Beta Industries).',
+                        delay: 2000,
+                        document: {
+                            title: 'Acme_Manufacturing_Proposal_2026.docx',
+                            content: `<h5>Executive Summary</h5>
+<p>Acme Manufacturing requires an enterprise collaboration platform to support 500 users across manufacturing operations. This proposal outlines our Advanced tier solution with compliance-focused features.</p>
+
+<h5>Solution Overview</h5>
+<p>• <span class="highlight">Advanced tier: 500 seats @ $78/seat (annual commit)</span><br>
+• Enhanced compliance and audit logging<br>
+• Migration support from legacy platform<br>
+• Custom onboarding: 90-day phased rollout</p>
+
+<h5>Technical Architecture</h5>
+<p><span class="highlight">[Flagged for SE Review - Assigned to Marcus]</span><br>
+Integration requirements: AWS, SSO, 99.9% SLA</p>`
+                        }
+                    }
+                ],
+                timeline: [
+                    { label: 'Proposal initiated', time: 'Just now', status: 'complete' },
+                    { label: 'Draft created', time: '2 min ago', status: 'complete' },
+                    { label: 'SE review assigned', time: '1 min ago', status: 'complete' },
+                    { label: 'Awaiting technical validation', time: 'Pending', status: 'pending' }
+                ]
+            },
+            2: {
+                title: "Scenario 2: Internal Collaboration & Approvals",
+                customer: "Acme Manufacturing",
+                deal: "$390,000 (500 seats)",
+                messages: [
+                    {
+                        type: 'agent',
+                        text: '@Marcus Technical review ready for Acme Manufacturing proposal. Key requirements: AWS integration, SSO, 99.9% SLA. I\'ve drafted architecture based on Beta Industries setup—please validate.',
+                        delay: 0
+                    },
+                    {
+                        type: 'user',
+                        sender: 'Marcus (SE)',
+                        text: 'Reviewed. Flagged that they\'ll need premium tier for AWS integration, not Advanced.',
+                        delay: 3000
+                    },
+                    {
+                        type: 'agent',
+                        text: 'Captured. I\'ve updated pricing assumption and notified Sarah (AE) and Finance. New pricing requires re-approval.',
+                        delay: 1500,
+                        card: {
+                            title: 'Pricing Re-Approval Required',
+                            content: 'Tier change: Advanced → Premium\nProposed: $95/seat, 500 seats, annual commit\nNew Total: $475,000\nMargin: 65%',
+                            actions: ['approve', 'reject'],
+                            id: 'pricing-approval'
+                        }
+                    },
+                    {
+                        type: 'user',
+                        sender: 'Finance',
+                        text: 'Approved',
+                        delay: 2000
+                    },
+                    {
+                        type: 'agent',
+                        text: 'Finance approved. Sending to Legal for final review of data residency clause (section 8.3). Proposal is 95% complete.',
+                        delay: 1500
+                    }
+                ],
+                timeline: [
+                    { label: 'SE review complete', time: '5 min ago', status: 'complete' },
+                    { label: 'Tier changed to Premium', time: '3 min ago', status: 'complete' },
+                    { label: 'Finance approved', time: '1 min ago', status: 'complete' },
+                    { label: 'Legal review pending', time: 'In progress', status: 'pending' }
+                ]
+            },
+            3: {
+                title: "Scenario 3: Customer Revision Request",
+                customer: "Acme Manufacturing",
+                deal: "$475,000 → Phased",
+                messages: [
+                    {
+                        type: 'user',
+                        sender: 'Sarah (AE)',
+                        text: '@ProposalAgent customer wants phased rollout—100 seats now, 400 over 12 months. Can we do this?',
+                        delay: 0
+                    },
+                    {
+                        type: 'agent',
+                        text: `Yes, phased deployments are supported. Pricing impact:
+
+• Option A: Same $/seat, bill quarterly as seats activate
+• Option B: Slight discount for full commitment upfront, activate in phases
+
+This changes the payment schedule (needs Finance re-approval) and onboarding timeline (I'll check with Marcus on implementation capacity).
+
+Should I draft revised proposal with Option A?`,
+                        delay: 2000
+                    },
+                    {
+                        type: 'user',
+                        sender: 'Sarah (AE)',
+                        text: 'Option B. Fast-track approval.',
+                        delay: 1500
+                    },
+                    {
+                        type: 'agent',
+                        text: 'Updated draft in Word (track changes enabled). Sent to Finance for expedited review—flagged as customer-requested change. Marcus confirmed implementation timeline fits. You can send once Finance approves (ETA: 2 hours).',
+                        delay: 2500,
+                        document: {
+                            title: 'Acme_Manufacturing_Proposal_v2.docx',
+                            content: `<h5>Revised Deployment Schedule</h5>
+<p><span class="highlight">Customer-requested phased rollout</span></p>
+
+<h5>Phase 1 (Month 1)</h5>
+<p>• 100 seats activated<br>
+• Core manufacturing team onboarded</p>
+
+<h5>Phase 2 (Months 2-12)</h5>
+<p>• 400 seats activated in quarterly increments<br>
+• Regional rollout across facilities</p>
+
+<h5>Updated Pricing</h5>
+<p>• Total: $475,000 (full commitment upfront)<br>
+• 5% early-commit discount applied<br>
+• <span class="highlight">[Awaiting Finance expedited approval]</span></p>`
+                        }
+                    }
+                ],
+                timeline: [
+                    { label: 'Customer revision received', time: '10 min ago', status: 'complete' },
+                    { label: 'Options presented', time: '8 min ago', status: 'complete' },
+                    { label: 'Draft updated', time: '5 min ago', status: 'complete' },
+                    { label: 'Finance expedited review', time: 'ETA 2 hours', status: 'pending' }
+                ]
+            }
+        };
+
+        let currentScenario = 1;
+        let messageQueue = [];
+        let isTyping = false;
+
+        function initScenario(scenarioNum) {
+            currentScenario = scenarioNum;
+            const scenario = scenarios[scenarioNum];
+            
+            document.getElementById('scenario-title').textContent = scenario.title;
+            document.getElementById('info-customer').textContent = scenario.customer;
+            document.getElementById('info-deal').textContent = scenario.deal;
+            document.getElementById('info-status').textContent = scenarioNum === 3 ? 'Awaiting approval' : scenarioNum === 2 ? 'In review' : 'Draft created';
+            
+            const statusBadge = document.getElementById('status-badge');
+            statusBadge.textContent = scenarioNum === 3 ? 'Awaiting Approval' : scenarioNum === 2 ? 'In Review' : 'In Progress';
+            statusBadge.className = 'status-badge ' + (scenarioNum === 3 ? 'waiting' : scenarioNum === 2 ? 'waiting' : 'waiting');
+
+            const chatContainer = document.getElementById('chat-container');
+            chatContainer.innerHTML = '';
+
+            const timeline = document.getElementById('timeline');
+            timeline.innerHTML = '';
+            scenario.timeline.forEach(item => {
+                const timelineItem = document.createElement('div');
+                timelineItem.className = `timeline-item ${item.status}`;
+                timelineItem.innerHTML = `
+                    <div class="timeline-label">${item.label}</div>
+                    <div class="timeline-time">${item.time}</div>
+                `;
+                timeline.appendChild(timelineItem);
+            });
+
+            messageQueue = [...scenario.messages];
+            processMessageQueue();
+        }
+
+        function processMessageQueue() {
+            if (messageQueue.length === 0) return;
+
+            const message = messageQueue.shift();
+            setTimeout(() => {
+                if (message.type === 'agent') {
+                    showTypingIndicator();
+                    setTimeout(() => {
+                        hideTypingIndicator();
+                        addMessage(message);
+                        processMessageQueue();
+                    }, 1500);
+                } else {
+                    addMessage(message);
+                    processMessageQueue();
+                }
+            }, message.delay);
+        }
+
+        function addMessage(message) {
+            const chatContainer = document.getElementById('chat-container');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${message.type}`;
+
+            const avatar = document.createElement('div');
+            avatar.className = `avatar ${message.type}`;
+            avatar.textContent = message.type === 'user' ? (message.sender.charAt(0)) : 'PA';
+
+            const contentDiv = document.createElement('div');
+            const messageContent = document.createElement('div');
+            messageContent.className = 'message-content';
+
+            const lines = message.text.split('\n');
+            lines.forEach((line, index) => {
+                const p = document.createElement('p');
+                p.textContent = line;
+                messageContent.appendChild(p);
+            });
+
+            if (message.card) {
+                const card = document.createElement('div');
+                card.className = 'adaptive-card';
+                card.innerHTML = `
+                    <h4>${message.card.title}</h4>
+                    <div class="card-content">${message.card.content.replace(/\n/g, '<br>')}</div>
+                    <div class="card-actions">
+                        ${message.card.actions.includes('approve') ? '<button class="btn btn-primary" onclick="handleApproval(true)">Approve</button>' : ''}
+                        ${message.card.actions.includes('reject') ? '<button class="btn btn-secondary" onclick="handleApproval(false)">Request Changes</button>' : ''}
+                    </div>
+                `;
+                messageContent.appendChild(card);
+            }
+
+            if (message.document) {
+                const doc = document.createElement('div');
+                doc.className = 'document-preview';
+                doc.innerHTML = `
+                    <div class="doc-header">
+                        <div class="doc-icon">W</div>
+                        <div class="doc-title">${message.document.title}</div>
+                    </div>
+                    <div class="doc-content">${message.document.content}</div>
+                `;
+                messageContent.appendChild(doc);
+            }
+
+            const meta = document.createElement('div');
+            meta.className = 'message-meta';
+            meta.textContent = message.sender || 'ProposalAgent';
+
+            contentDiv.appendChild(messageContent);
+            contentDiv.appendChild(meta);
+
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(contentDiv);
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function showTypingIndicator() {
+            const chatContainer = document.getElementById('chat-container');
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'message agent';
+            typingDiv.id = 'typing-indicator';
+            typingDiv.innerHTML = `
+                <div class="avatar agent">PA</div>
+                <div class="message-content typing-indicator">
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                </div>
+            `;
+            chatContainer.appendChild(typingDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function hideTypingIndicator() {
+            const indicator = document.getElementById('typing-indicator');
+            if (indicator) indicator.remove();
+        }
+
+        function handleApproval(approved) {
+            event.target.disabled = true;
+            event.target.parentElement.querySelectorAll('.btn').forEach(btn => btn.disabled = true);
+        }
+
+        document.querySelectorAll('.scenario-item').forEach(item => {
+            item.addEventListener('click', function() {
+                document.querySelectorAll('.scenario-item').forEach(i => i.classList.remove('active'));
+                this.classList.add('active');
+                const scenarioNum = parseInt(this.dataset.scenario);
+                initScenario(scenarioNum);
+            });
+        });
+
+        document.getElementById('send-btn').addEventListener('click', function() {
+            const input = document.getElementById('message-input');
+            if (input.value.trim()) {
+                addMessage({
+                    type: 'user',
+                    sender: 'You',
+                    text: input.value
+                });
+                input.value = '';
+                
+                setTimeout(() => {
+                    showTypingIndicator();
+                    setTimeout(() => {
+                        hideTypingIndicator();
+                        addMessage({
+                            type: 'agent',
+                            text: 'I understand. Let me help you with that. In this demo, please select a scenario from the left sidebar to see pre-configured workflows.'
+                        });
+                    }, 1500);
+                }, 500);
+            }
+        });
+
+        document.getElementById('message-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                document.getElementById('send-btn').click();
+            }
+        });
+
+        initScenario(1);
+    </script>
+</body>
+</html>
